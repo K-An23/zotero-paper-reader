@@ -1,0 +1,4 @@
+*.xpi
+*.zip
+*.log
+.env

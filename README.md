@@ -9,6 +9,18 @@
 - 对话式精读，选中正文即可引用提问，回答流式显示。
 - 支持 DeepSeek 官方 API 与已登录的 WorkBuddy CBC 两种模型通道。
 
+## 界面预览
+
+**全文翻译** · 左侧阅读 PDF 原文，右侧阅读排版后的中文译文与公式。
+
+![Zotero Paper Reader 全文翻译界面](docs/images/reader-translation.png)
+
+**论文概述** · 查看及固定概述版本，也可编辑源码。
+
+![Zotero Paper Reader 版本化概述界面](docs/images/reader-overview.png)
+
+*截图使用隔离的 Zotero 文库、自制示例 PDF 和预置演示结果。*
+
 ## 工作流程
 
 ```mermaid

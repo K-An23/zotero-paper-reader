@@ -39,8 +39,8 @@ function load(files = new Map()) {
       requests.push({ url, body });
       assert.ok(!url.endsWith("/files"));
       if (url.endsWith("/tools/ocr")) return { response: result() };
-      const content = JSON.parse(body).response_format
-        ? JSON.stringify({ complete: true, markdown: "translation" }) : "overview";
+      const content = JSON.parse(body).messages[1].content.at(-1).text.includes("TRANSLATION_COMPLETE")
+        ? "translation\n[TRANSLATION_COMPLETE]" : "overview";
       return { response: { choices: [{ finish_reason: "stop", message: { content } }] } };
     } } }
   });
@@ -48,19 +48,13 @@ function load(files = new Map()) {
   return { api, files, requests, cache: api.ocrPath(item.attachmentHash) };
 }
 
-test("translation accepts fenced JSON and reports validation failures without response content", async () => {
+test("translation preserves Markdown math and requires a final completion marker", async () => {
   const { api } = load();
-  api.complete = async () => ({ choices: [{ finish_reason: "stop", message: { content: '```json\n{"complete":true,"markdown":"# 译文"}\n```' } }] });
-  assert.equal(await api.requestDocumentTranslation([], "key"), "# 译文");
-  api.complete = async () => ({ choices: [{ finish_reason: "stop", message: { content: '{"complete":false,"markdown":"private text"}' } }] });
+  api.complete = async () => ({ choices: [{ finish_reason: "stop", message: { content: '# 译文\n\n$\\frac{a}{b}$\n[TRANSLATION_COMPLETE]' } }] });
+  assert.equal(await api.requestDocumentTranslation([], "key"), '# 译文\n\n$\\frac{a}{b}$');
+  api.complete = async () => ({ choices: [{ finish_reason: "stop", message: { content: 'private text' } }] });
   await assert.rejects(api.requestDocumentTranslation([], "key"), error => {
-    assert.match(error.apiDetail, /json=valid complete=false markdown=nonempty/);
-    assert.doesNotMatch(error.apiDetail, /private text/);
-    return true;
-  });
-  api.complete = async () => ({ choices: [{ finish_reason: "stop", message: { content: 'invalid private text' } }] });
-  await assert.rejects(api.requestDocumentTranslation([], "key"), error => {
-    assert.match(error.apiDetail, /json=invalid/);
+    assert.match(error.apiDetail, /completion_marker=false/);
     assert.doesNotMatch(error.apiDetail, /private text/);
     return true;
   });
@@ -265,7 +259,7 @@ test("CBC reuses OCR or local extraction without official API calls", async () =
   api.callCBC = async (model, messages) => {
     assert.equal(model, key.cbc);
     assert.match(messages[1].content[0].text, /Solar panels/);
-    return JSON.stringify({complete:true,markdown:"ok"});
+    return "ok\n[TRANSLATION_COMPLETE]";
   };
   assert.equal(await api.requestDocumentTranslation(source, key), "ok");
   assert.equal(requests.length, 0);
@@ -516,7 +510,7 @@ test("overview, translation and chat fall back from >600-image rich_layout file_
       };
     }
     assert.equal(fid, "file-api-text-ok");
-    const content = body.response_format ? JSON.stringify({ complete: true, markdown: "译文成功" }) : "概述成功";
+    const content = body.messages[1].content.at(-1).text.includes("TRANSLATION_COMPLETE") ? "译文成功\n[TRANSLATION_COMPLETE]" : "概述成功";
     return { response: { choices: [{ finish_reason: "stop", message: { content } }] } };
   };
 

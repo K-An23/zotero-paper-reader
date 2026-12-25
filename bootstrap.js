@@ -1257,9 +1257,17 @@ async function requestDocumentTranslation(source, key) {
   if (choice?.finish_reason === "length") throw new Error("整篇译文达到 DeepSeek 的输出限制，未保存截断的译文。");
   if (choice?.finish_reason !== "stop") throw new Error("DeepSeek 未返回完整译文，请重试。");
   let data;
-  try { data = JSON.parse(choice.message.content); } catch {}
+  const content = choice?.message?.content;
+  const raw = typeof content === "string" ? content.trim() : "";
+  const fenced = /^```(?:json)?\s*([\s\S]*?)\s*```$/i.exec(raw);
+  try { data = JSON.parse(fenced ? fenced[1] : raw); } catch {}
   if (data?.complete !== true || typeof data.markdown !== "string" || !data.markdown.trim()) {
-    throw new Error("DeepSeek 未返回完整的 Markdown 译文，请重试。");
+    const error = new Error("DeepSeek 未返回完整的 Markdown 译文，请重试。");
+    error.apiDetail = "json=" + (data === undefined ? "invalid" : "valid") +
+      " complete=" + (data?.complete === true ? "true" : data?.complete === false ? "false" : "missing_or_invalid") +
+      " markdown=" + (typeof data?.markdown === "string" ? (data.markdown.trim() ? "nonempty" : "empty") : "missing_or_invalid") +
+      " response_chars=" + raw.length + " fenced=" + Boolean(fenced);
+    throw error;
   }
   const translation = data.markdown.trim();
   const tokens = markdown.parse(normalizeDisplayMath(translation), {});

@@ -48,6 +48,24 @@ function load(files = new Map()) {
   return { api, files, requests, cache: api.ocrPath(item.attachmentHash) };
 }
 
+test("translation accepts fenced JSON and reports validation failures without response content", async () => {
+  const { api } = load();
+  api.complete = async () => ({ choices: [{ finish_reason: "stop", message: { content: '```json\n{"complete":true,"markdown":"# 译文"}\n```' } }] });
+  assert.equal(await api.requestDocumentTranslation([], "key"), "# 译文");
+  api.complete = async () => ({ choices: [{ finish_reason: "stop", message: { content: '{"complete":false,"markdown":"private text"}' } }] });
+  await assert.rejects(api.requestDocumentTranslation([], "key"), error => {
+    assert.match(error.apiDetail, /json=valid complete=false markdown=nonempty/);
+    assert.doesNotMatch(error.apiDetail, /private text/);
+    return true;
+  });
+  api.complete = async () => ({ choices: [{ finish_reason: "stop", message: { content: 'invalid private text' } }] });
+  await assert.rejects(api.requestDocumentTranslation([], "key"), error => {
+    assert.match(error.apiDetail, /json=invalid/);
+    assert.doesNotMatch(error.apiDetail, /private text/);
+    return true;
+  });
+});
+
 test("reader article allows native selection and copies only its own selected text", () => {
   const { api } = load();
   const copied = [];

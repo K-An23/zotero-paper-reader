@@ -134,6 +134,29 @@ test("translation then overview use one OCR upload and identical document prefix
   assert.deepEqual(a[0], b[0]);
   assert.deepEqual(a[1].content.slice(0, -1), b[1].content.slice(0, -1));
   assert.notDeepEqual(a[1].content.at(-1), b[1].content.at(-1));
+  assert.equal(JSON.parse(requests[2].body).max_tokens, 393216);
+});
+
+test("overview truncation reports usage diagnostics and uses maximum output limit", async () => {
+  const { api, requests } = load();
+  api.Zotero.HTTP.request = async (_, url, opts) => {
+    requests.push({ url, body: JSON.parse(opts.body) });
+    return {
+      response: {
+        choices: [{ finish_reason: "length", message: { content: "partial overview" } }],
+        usage: { prompt_tokens: 12345, completion_tokens: 393216 }
+      }
+    };
+  };
+  await assert.rejects(
+    api.requestDocumentOverview([{ type: "text", text: "<ocr_document>body</ocr_document>" }], "test"),
+    error => /输出上限/.test(error.message)
+      && error.apiDetail.includes("completion_tokens=393216")
+      && error.apiDetail.includes("prompt_tokens=12345")
+      && error.apiDetail.includes("response_chars=16")
+  );
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].body.max_tokens, 393216);
 });
 
 test("overview first, then translation after restart skips OCR", async () => {

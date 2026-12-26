@@ -1230,13 +1230,24 @@ async function requestDocumentOverview(source, key) {
     model: MODEL,
     thinking: { type: "disabled" },
     temperature: 0.15,
-    max_tokens: 12288,
+    max_tokens: 393216,
     messages: documentMessages(source, OVERVIEW_PROMPT, "请根据这份 PDF 撰写中文 Markdown 阅读笔记。")
   };
   const response = await complete(key, body);
   const choice = response?.choices?.[0];
-  if (choice?.finish_reason === "length") throw new Error("概述超过输出限制，请重试。");
   const result = choice?.message?.content;
+  const usage = response?.usage;
+  if (choice?.finish_reason === "length") {
+    const error = new Error("概述超过模型输出上限，请重试。");
+    error.apiDetail = [
+      "finish_reason=length",
+      "max_tokens=" + body.max_tokens,
+      Number.isInteger(usage?.prompt_tokens) ? "prompt_tokens=" + usage.prompt_tokens : "",
+      Number.isInteger(usage?.completion_tokens) ? "completion_tokens=" + usage.completion_tokens : "",
+      "response_chars=" + (typeof result === "string" ? result.length : 0)
+    ].filter(Boolean).join(" ");
+    throw error;
+  }
   if (choice?.finish_reason !== "stop" || typeof result !== "string" || !result.trim()) {
     throw new Error("DeepSeek 未返回完整概述，请重试。");
   }

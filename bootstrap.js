@@ -1,4 +1,5 @@
 const ID = "deepseek-pdf-reader@local";
+let pluginVersion = "0.14.4";
 const ORIGIN = "https://api.deepseek.com";
 const REALM = "Zotero DeepSeek PDF Translation";
 const MODEL = "deepseek-flash";
@@ -469,7 +470,8 @@ function registerBatchMenu() {
 function install() {}
 function uninstall() {}
 
-function startup({ rootURI }) {
+function startup({ rootURI, version }) {
+  if (version) pluginVersion = String(version);
   for (const name of ["markdown-it", "katex"]) {
     Services.scriptloader.loadSubScript(rootURI + "vendor/" + name + ".js", globalThis);
   }
@@ -2174,7 +2176,9 @@ function createPanel(reader, item, doc) {
     #ds-pdf-panel button:disabled { opacity: .48; cursor: default; }
     #ds-pdf-panel .ds-primary { background: var(--accent-blue); color: white; border-color: transparent; }
     #ds-pdf-panel .ds-primary:hover:not(:disabled) { background: var(--accent-blue); filter: brightness(.9); }
-    #ds-pdf-panel .ds-close { margin-inline-start: auto; padding-inline: 7px; border-color: transparent; font-size: 17px; }
+    #ds-pdf-panel .ds-ver { margin-inline-start: auto; font-size: 11px; color: var(--fill-secondary, GrayText);
+      padding: 2px 7px; border-radius: 999px; background: var(--ds-soft, rgba(128,128,128,.12)); white-space: nowrap; }
+    #ds-pdf-panel .ds-close { margin-inline-start: 2px; padding-inline: 7px; border-color: transparent; font-size: 17px; }
     #ds-pdf-panel select {
       font: inherit; color: inherit; background: var(--color-control, Canvas); padding: 7px 9px;
       border: 1px solid var(--color-border, GrayText); border-radius: 6px; min-width: 0; width: 100%; }
@@ -2339,7 +2343,9 @@ function createPanel(reader, item, doc) {
   const modelMode = element(doc, "button", "模型");
   const tabs = [translationMode, overviewMode, chatMode, modelMode];
   modes.append(...tabs);
-  header.append(modes, close);
+  const verBadge = element(doc, "span", "v" + pluginVersion);
+  verBadge.className = "ds-ver";
+  header.append(modes, verBadge, close);
   const status = element(doc, "div");
   status.setAttribute("role", "status");
   const progress = element(doc, "progress");

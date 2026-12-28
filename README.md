@@ -1,11 +1,13 @@
-# Zotero Paper Reader · 论文阅读助手
+# Zotero Paper Reader · 论文阅读助手 · v0.14.4
+
+![Zotero Paper Reader 全文翻译界面](docs/images/reader-translation.png)
 
 在 Zotero 的 PDF 阅读器内完成整篇翻译、结构化概述和选文问答。阅读、翻译与思考集中在同一个界面，支持 Markdown 及 KaTeX 公式排版。
 
 **核心功能**
 
-- 全文与批量翻译，优先复用已解析的文档内容。
-- 跨版本保存和固定 AI 概述，支持手动编辑。
+- 全文与批量翻译优先复用已解析的文档内容，直接接收 Markdown 译文。
+- 跨版本保存和固定 AI 概述，支持手动编辑。概述请求的输出上限已提高，响应截断时会记录用量。
 - 对话式精读，选中正文即可引用提问，回答流式显示。
 - 支持 DeepSeek 官方 API 与已登录的 WorkBuddy CBC 两种模型通道。
 
@@ -13,11 +15,7 @@
 
 **全文翻译** · 左侧阅读 PDF 原文，右侧阅读排版后的中文译文与公式。
 
-![Zotero Paper Reader 全文翻译界面](docs/images/reader-translation.png)
-
 **论文概述** · 查看及固定概述版本，也可编辑源码。
-
-![Zotero Paper Reader 版本化概述界面](docs/images/reader-overview.png)
 
 *截图使用隔离的 Zotero 文库、自制示例 PDF 和预置演示结果。*
 

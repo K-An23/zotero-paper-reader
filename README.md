@@ -108,3 +108,14 @@ Copy-Item -LiteralPath plugin.zip -Destination zotero-paper-reader.xpi -Force
 
 插件原创代码采用 [PolyForm Noncommercial License 1.0.0](LICENSE)。
 随附的 KaTeX 和 markdown-it 适用各自的 MIT 许可证，全文见 vendor 目录。
+
+## Agent CLI
+
+在项目根目录使用 Node.js 22.13+。查询本地译文缓存。用 ZIAN_READER_DIR 指定包含 deepseek-pdf-translations 的配置目录，或在 Zotero 数据目录中自动查找唯一的日常配置。read 明确请求译文内容，支持重定向保存。状态不代表 Zotero 正在运行。
+
+```text
+node agent-cli.cjs --help
+node agent-cli.cjs status
+```
+
+可用命令为 `status | list | read KEY`。成功输出 JSON，帮助输出文本。退出码 0 表示成功，1 表示运行失败，2 表示参数错误。
